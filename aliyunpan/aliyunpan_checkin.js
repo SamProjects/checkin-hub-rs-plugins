@@ -39,11 +39,15 @@ export async function run(ctx) {
       continue;
     }
     const day = sj.result?.signInCount || 1;
-    await ctx.http.post(
+    const reward = await ctx.http.post(
       "https://member.aliyundrive.com/v1/activity/sign_in_reward?_rx-s=mobile",
       { signInDay: day },
       { headers }
     );
+    if (!reward.ok || !reward.json()?.success) {
+      lines.push(`账号#${i + 1}: 签到成功，领奖未确认`);
+      continue;
+    }
     okCount++;
     lines.push(`账号#${i + 1}: 签到成功，本月累计 ${day} 天`);
   }
