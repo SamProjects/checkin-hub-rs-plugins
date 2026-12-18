@@ -26,7 +26,6 @@ function context(...results) {
 for (const [label, run, setup, success] of [
   ["贴吧", tieba, [{is_login: true}, {data: {like_forum: [{forum_name: "demo"}]}}], {error_code: "0"}],
   ["漫画", bili, [{code: 0, data: {isLogin: true}}], {code: 0}],
-  ["云盘", drive, [{access_token: "demo"}, {success: true}], {success: true}],
 ]) {
   for (const [expected, last] of [[false, failure], [true, response(success)]]) {
     test(label + " 回执 " + expected, async () => {
@@ -56,4 +55,69 @@ test("更换账号顺序后刷新凭证仍与原账号绑定", async () => {
   ctx.account.refresh_token = "b&a";
   await drive(ctx);
   assert.deepEqual(used, ["a", "b", "b-new", "a-new"]);
+});
+
+test("云盘三账号签到成功，分别保留领奖异常诊断", async () => {
+  const malformed = {
+    ok: true,
+    status: 200,
+    json() { throw new Error("private-response"); }
+  };
+  const ctx = context();
+  ctx.account.refresh_token = "a&b&c";
+  const attempts = [];
+  const rewards = [
+    response({ success: true, message: "private-response" }, 409),
+    malformed,
+    new Error("private-request")
+  ];
+  ctx.http.post = async (url, data) => {
+    if (url.endsWith("/token")) return response({access_token: data.refresh_token});
+    if (url.includes("/sign_in_list")) {
+      return response({success: true, result: {signInCount: attempts.length + 3}});
+    }
+    assert.match(url, /sign_in_reward/);
+    attempts.push(data.signInDay);
+    const rewardResponse = rewards.shift();
+    if (rewardResponse instanceof Error) throw rewardResponse;
+    return rewardResponse;
+  };
+  const result = await drive(ctx);
+  assert.deepEqual(attempts, [3, 4, 5]);
+  assert.equal(result.ok, true);
+  assert.equal(result.summary, "阿里云盘签到 (3/3)");
+  assert.deepEqual(result.details.split("\n"), [
+    "账号#1: 签到成功，本月累计 3 天，领奖未确认 (HTTP 409)",
+    "账号#2: 签到成功，本月累计 4 天，领奖未确认 (HTTP 200)",
+    "账号#3: 签到成功，本月累计 5 天，领奖未确认"
+  ]);
+});
+
+for (const success of [true, false]) {
+  test("云盘领奖业务回执 " + success, async () => {
+    const result = await drive(context(
+      response({access_token: "mock"}),
+      response({success: true}),
+      response({success, message: "private-response"})
+    ));
+    assert.equal(result.ok, true);
+    assert.equal(result.summary, "阿里云盘签到 (1/1)");
+    assert.equal(result.details.includes("领奖未确认"), !success);
+    assert.doesNotMatch(result.details, /private-response/);
+  });
+}
+
+test("云盘仅统计确认签到的账号", async () => {
+  const ctx = context(
+    response({access_token: "mock"}),
+    response({success: true}, 500),
+    response({access_token: "mock"}),
+    response({success: true}),
+    response({success: true})
+  );
+  ctx.account.refresh_token = "a&b";
+  const result = await drive(ctx);
+  assert.equal(result.ok, false);
+  assert.equal(result.summary, "阿里云盘签到 (1/2)");
+  assert.match(result.details, /账号#1: 签到失败 \(HTTP 500\)/);
 });

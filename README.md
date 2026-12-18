@@ -57,6 +57,7 @@
   1. 浏览器登录 [https://www.alipan.com/](https://www.alipan.com/)。
   2. 按 `F12` 打开 **Application（应用）** → 左侧 **Local Storage** → `https://www.alipan.com` → 找到 `token` 项，复制其中的 `refresh_token` 值。
   3. 插件每次签到会自动刷新并持久化最新 `refresh_token`，长期有效。
+- 签到摘要按已确认签到的账号统计。领奖未确认时，详情会标明对应账号及可用的 HTTP 状态。
 
 ### 6. Bilibili (`bilibili/`)
 - **变量名**：`BILIBILI_COOKIE`
