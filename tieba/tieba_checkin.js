@@ -23,22 +23,26 @@ export async function run(ctx) {
     }
     const tbs = tbsJson.tbs;
     const likeResp = await ctx.http.get("https://tieba.baidu.com/mo/q/newmoindex", { headers });
-    const forums = likeResp.json()?.data?.like_forum || [];
+    const forums = likeResp.ok && likeResp.json()?.data?.like_forum;
+    if (!Array.isArray(forums)) {
+      lines.push(`账号#${i + 1}: 关注列表获取失败`);
+      continue;
+    }
     let signed = 0;
     for (const f of forums) {
       if (f.is_sign === 1) { signed++; continue; }
       const kw = f.forum_name;
       const sign = ctx.crypto.md5(`kw=${kw}tbs=${tbs}tiebaclient!!!`);
-      await ctx.http.post(
+      const response = await ctx.http.post(
         "https://c.tieba.baidu.com/c/c/forum/sign",
         `kw=${encodeURIComponent(kw)}&tbs=${tbs}&sign=${sign}`,
         { headers: { ...headers, "Content-Type": "application/x-www-form-urlencoded" } }
       );
-      signed++;
+      if (response.ok && ["0", 0].includes(response.json()?.error_code)) signed++;
       await ctx.sleep(300);
     }
-    okCount++;
-    lines.push(`账号#${i + 1}: 共关注 ${forums.length} 个吧，已处理 ${signed} 个`);
+    if (signed === forums.length) okCount++;
+    lines.push(`账号#${i + 1}: 共关注 ${forums.length} 个吧，已签到 ${signed} 个`);
   }
   return { ok: okCount === accounts.length, summary: `百度贴吧签到 (${okCount}/${accounts.length})`, details: lines.join("\n") };
 }
