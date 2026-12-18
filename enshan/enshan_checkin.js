@@ -3,10 +3,32 @@
 // @cron    15 8 * * *
 // @fields  ENSHAN_COOKIE
 
+function normalizeCookie(raw) {
+  const s = raw.trim();
+  if (s.startsWith("[")) {
+    try {
+      const arr = JSON.parse(s);
+      if (Array.isArray(arr)) {
+        return arr
+          .filter((c) => c && c.name && c.value !== undefined)
+          .map((c) => `${c.name}=${c.value}`)
+          .join("; ");
+      }
+    } catch (_) {}
+  }
+  return s;
+}
+
 export async function run(ctx) {
   const raw = (ctx.account.cookie || ctx.env.ENSHAN_COOKIE || "").trim();
   if (!raw) return { ok: false, summary: "缺少环境变量 ENSHAN_COOKIE" };
-  const cookies = raw.split(/&|\n/).map((s) => s.trim()).filter(Boolean);
+
+  // 仅按换行或 ### 拆分多账号，避免截断 Cookie 值中可能包含的 &
+  const cookies = raw
+    .split(/\r?\n|###/)
+    .map(normalizeCookie)
+    .filter(Boolean);
+
   const lines = [];
   let okCount = 0;
 
@@ -16,20 +38,30 @@ export async function run(ctx) {
       {
         headers: {
           Cookie: cookies[i],
-          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+          "User-Agent":
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
+          Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+          "Accept-Language": "zh-CN,zh;q=0.9",
           Referer: "https://www.right.com.cn/forum/",
         },
       }
     );
     const html = resp.text || "";
-    const coin = (html.match(/恩山币:\s*<\/em>([^<]+)/) || [])[1]?.trim();
-    const score = (html.match(/积分:\s*<\/em>([^<]+)/) || [])[1]?.trim();
-    if (coin || score) {
+    const coin = (html.match(/恩山币[\s:：]*<\/em>\s*([^<\s]+)/) || [])[1]?.trim();
+    const score = (html.match(/积分[\s:：]*<\/em>\s*([^<\s]+)/) || [])[1]?.trim();
+    const loggedIn = coin || score || html.includes("action=logout") || html.includes("退出");
+
+    if (loggedIn) {
       okCount++;
       lines.push(`账号#${i + 1}: 签到成功 | 恩山币: ${coin || "-"} | 积分: ${score || "-"}`);
     } else {
-      lines.push(`账号#${i + 1}: Cookie 可能已失效 (HTTP ${resp.status})`);
+      const title = (html.match(/<title>([^<]*)<\/title>/i) || [])[1]?.trim() || "无标题";
+      lines.push(`账号#${i + 1}: Cookie 无效或触发验证 (HTTP ${resp.status}, 页面: ${title})`);
     }
   }
-  return { ok: okCount === cookies.length, summary: `恩山签到 (${okCount}/${cookies.length})`, details: lines.join("\n") };
+  return {
+    ok: okCount === cookies.length,
+    summary: `恩山签到 (${okCount}/${cookies.length})`,
+    details: lines.join("\n"),
+  };
 }
