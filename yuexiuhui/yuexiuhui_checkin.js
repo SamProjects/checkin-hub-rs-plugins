@@ -2,6 +2,8 @@
 // @title   越秀会-每日签到
 // @cron    30 8 * * *
 // @fields  YUEXIUHUI_CURL
+// @url     https://www.yuexiu.com/
+// @guide   抓包越秀会签到请求并 Copy as cURL，直接粘贴完整 curl 命令；可在前面加「备注::」区分账号，如 SamGor::curl 'https://...'。
 
 /**
  * 解析抓包复制的 curl 命令，提取 URL / Method / Headers / Body

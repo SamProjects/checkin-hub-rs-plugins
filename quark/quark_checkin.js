@@ -2,6 +2,9 @@
 // @title   夸克网盘-每日签到
 // @cron    20 8 * * *
 // @fields  QUARK_COOKIE
+// @url     https://pan.quark.cn/
+// @guide   登录后按 F12 -> Network 刷新页面，复制 drive-pc.quark.cn 请求头中的完整 Cookie。
+// @snippet copy(document.cookie); console.log('已复制 Cookie');
 
 export async function run(ctx) {
   const raw = (ctx.account.cookie || ctx.env.QUARK_COOKIE || "").trim();

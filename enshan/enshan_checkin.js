@@ -2,6 +2,9 @@
 // @title   恩山无线论坛-每日签到
 // @cron    15 8 * * *
 // @fields  ENSHAN_COOKIE
+// @url     https://www.right.com.cn/forum/
+// @guide   登录后按 F12 -> Network 刷新页面，复制 right.com.cn 请求头里的完整 Cookie（或用 Cookie-Editor 导出 Header String / JSON 均可）。
+// @snippet copy(document.cookie); console.log('已复制 Cookie');
 
 function normalizeCookie(raw) {
   const s = raw.trim();

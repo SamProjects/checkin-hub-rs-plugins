@@ -2,6 +2,8 @@
 // @title   什么值得买-每日奖励与连签奖励
 // @cron    25 14 * * *
 // @fields  SMZDM_COOKIE, SMZDM_SK
+// @url     https://www.smzdm.com/
+// @guide   复用 SMZDM_COOKIE（可选 SMZDM_SK），无需重复配置。
 
 import { SmzdmClient, getAccounts } from "./smzdm/client.js";
 

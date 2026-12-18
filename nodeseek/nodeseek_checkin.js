@@ -2,6 +2,8 @@
 // @title   NodeSeek-每日签到
 // @cron    45 8 * * *
 // @fields  NODESEEK_COOKIE
+// @url     https://www.nodeseek.com/board
+// @guide   登录后按 F12 -> Network 刷新页面，复制 www.nodeseek.com 请求头中的完整 Cookie（需含 session 字段）。
 
 export async function run(ctx) {
   const raw = (ctx.account.cookie || ctx.env.NODESEEK_COOKIE || "").trim();

@@ -2,6 +2,8 @@
 // @title   百度贴吧-一键签到
 // @cron    35 8 * * *
 // @fields  TIEBA_BDUSS
+// @url     https://tieba.baidu.com/
+// @guide   登录后按 F12 -> Application -> Cookies -> tieba.baidu.com，复制 BDUSS 的值填入 TIEBA_BDUSS。
 
 export async function run(ctx) {
   const raw = (ctx.account.bduss || ctx.env.TIEBA_BDUSS || "").trim();

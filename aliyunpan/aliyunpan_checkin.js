@@ -2,6 +2,9 @@
 // @title   阿里云盘-每日签到
 // @cron    25 8 * * *
 // @fields  ALIYUNPAN_REFRESH_TOKEN
+// @url     https://www.alipan.com/
+// @guide   登录阿里云盘网页版后，按 F12 打开 Console（控制台），粘贴下方代码回车即可一键复制 refresh_token。
+// @snippet copy(JSON.parse(localStorage.getItem('token')).refresh_token); console.log('已复制 ALIYUNPAN_REFRESH_TOKEN');
 
 export async function run(ctx) {
   const raw = (ctx.account.refresh_token || ctx.env.ALIYUNPAN_REFRESH_TOKEN || "").trim();

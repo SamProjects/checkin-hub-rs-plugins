@@ -2,6 +2,8 @@
 // @title   Bilibili-每日签到与漫画签到
 // @cron    30 8 * * *
 // @fields  BILIBILI_COOKIE
+// @url     https://www.bilibili.com/
+// @guide   登录后按 F12 -> Network 刷新页面，复制 api.bilibili.com 请求头里的完整 Cookie（需含 SESSDATA，建议用 Cookie-Editor 导出）。
 
 export async function run(ctx) {
   const raw = (ctx.account.cookie || ctx.env.BILIBILI_COOKIE || "").trim();

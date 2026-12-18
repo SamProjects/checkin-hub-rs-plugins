@@ -2,6 +2,8 @@
 // @title   什么值得买-每日抽奖
 // @cron    20 8 * * *
 // @fields  SMZDM_COOKIE
+// @url     https://www.smzdm.com/
+// @guide   复用 SMZDM_COOKIE，无需重复配置。
 
 import { SmzdmClient, getAccounts } from "./smzdm/client.js";
 
