@@ -174,3 +174,54 @@ test("云盘缺少签到记录时提示领奖未确认", async () => {
   assert.equal(result.ok, true);
   assert.match(result.details, /领奖未确认（缺少签到记录）/);
 });
+
+test("云盘每个账号遇到领奖 403 即停止该账号领奖", async () => {
+  const ctx = context();
+  ctx.account.refresh_token = "a&b&c";
+  const attempts = [];
+  const sign = response({success: true, result: {
+    signInCount: 2,
+    signInLogs: [
+      {day: 7, status: "normal", isReward: false},
+      {day: 8, status: "normal", isReward: false}
+    ]
+  }});
+  ctx.http.post = async (url, data, options) => {
+    if (url.endsWith("/token")) return response({access_token: data.refresh_token});
+    if (url.includes("/sign_in_list")) return sign;
+    attempts.push([options.headers.Authorization, data.signInDay]);
+    switch (options.headers.Authorization) {
+      case "Bearer a":
+        return response({code: "InvalidDeviceSign", message: "private-message"}, 403);
+      case "Bearer b":
+        return response({code: "private-code", message: "private-message"}, 403);
+      default:
+        return {ok: false, status: 403, json() { throw new Error("private-html"); }};
+    }
+  };
+  const result = await drive(ctx);
+  assert.deepEqual(attempts, [["Bearer a", 7], ["Bearer b", 7], ["Bearer c", 7]]);
+  assert.equal(result.ok, false);
+  assert.equal(result.summary, "阿里云盘签到 (3/3)，领奖被拒 3 个账号");
+  assert.match(result.details, /账号#1.*HTTP 403.*设备签名无效/);
+  assert.match(result.details, /账号#2.*HTTP 403.*官方 App/);
+  assert.match(result.details, /账号#3.*HTTP 403.*官方 App/);
+  assert.equal(result.details.match(/设备签名无效/g)?.length, 1);
+  assert.doesNotMatch(result.details, /private-|第 8 天/);
+});
+
+for (const [receipt, status, hint] of [
+  [{code: "AccessDenied", message: "private-message"}, 403, "服务拒绝访问"],
+  [{code: "InternalError", message: "容量超限领取失败，private-message"}, 400, "容量超限"],
+  [{code: "InternalError", message: "private-message"}, 403, ""]
+]) {
+  test(`云盘领奖诊断 ${status} ${hint || "未知原因"}`, async () => {
+    const result = await drive(context(
+      response({access_token: "mock"}), signedResponse(1, 1), response(receipt, status)
+    ));
+    assert.match(result.details, new RegExp(`HTTP ${status}`));
+    assert.equal(result.details.includes("容量超限"), hint === "容量超限");
+    assert.equal(result.details.includes("服务拒绝访问"), hint === "服务拒绝访问");
+    assert.doesNotMatch(result.details, /private-message|InternalError|AccessDenied/);
+  });
+}

@@ -58,6 +58,7 @@
   2. 按 `F12` 打开 **Application（应用）** → 左侧 **Local Storage** → `https://www.alipan.com` → 找到 `token` 项，复制其中的 `refresh_token` 值。
   3. 插件每次签到会自动刷新并持久化最新 `refresh_token`，长期有效。
 - 签到摘要按已确认签到的账号统计。插件按签到记录领取已签到且待领取的奖励。领奖未确认时，详情会标明对应账号及可用的 HTTP 状态。
+- 领奖接口返回 HTTP 403 时，插件停止该账号后续领奖，在摘要显示领奖被拒的账号数，并提示到阿里云盘官方 App 查看及领取。此时任务标记失败，签到计数照常显示。
 
 ### 6. Bilibili (`bilibili/`)
 - **变量名**：`BILIBILI_COOKIE`

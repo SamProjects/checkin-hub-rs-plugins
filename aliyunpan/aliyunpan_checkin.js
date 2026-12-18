@@ -6,12 +6,30 @@
 // @guide   登录自己的阿里云盘账号后，在该站点的开发者工具中使用已审核的代码复制 refresh_token。也可在 Application 的 Local Storage 中查看 token。
 // @snippet (() => { if (location.origin !== 'https://www.alipan.com') throw new Error('请在 https://www.alipan.com 运行'); const token = JSON.parse(localStorage.getItem('token') || 'null')?.refresh_token; if (typeof token !== 'string' || !token) throw new Error('请先登录阿里云盘'); copy(token); })();
 
+function rewardFailureReason(receipt) {
+  switch (receipt?.code) {
+    case "InvalidDeviceSign":
+      return "设备签名无效";
+    case "SignatureDoesNotMatch":
+      return "请求签名校验失败";
+    case "AccessDenied":
+    case "Forbidden":
+      return "服务拒绝访问";
+    case "InternalError":
+      if (typeof receipt.message === "string" && receipt.message.includes("容量超限领取失败")) {
+        return "容量超限";
+      }
+  }
+  return "";
+}
+
 export async function run(ctx) {
   const raw = (ctx.account.refresh_token || ctx.env.ALIYUNPAN_REFRESH_TOKEN || "").trim();
   if (!raw) return { ok: false, summary: "缺少环境变量 ALIYUNPAN_REFRESH_TOKEN" };
   const tokens = raw.split(/&|\n/).map((s) => s.trim()).filter(Boolean);
   const lines = [];
   let okCount = 0;
+  let forbiddenCount = 0;
 
   for (let i = 0; i < tokens.length; i++) {
     const account = `账号#${i + 1}`;
@@ -77,6 +95,7 @@ export async function run(ctx) {
       if (attemptedDays.has(day)) continue;
       attemptedDays.add(day);
       status = "";
+      let reason = "";
       try {
         const reward = await ctx.http.post(
           "https://member.aliyundrive.com/v1/activity/sign_in_reward?_rx-s=mobile",
@@ -84,22 +103,39 @@ export async function run(ctx) {
           { headers }
         );
         status = ` (HTTP ${reward.status})`;
-        const receipt = reward.ok ? reward.json() : null;
+        let receipt;
+        try {
+          receipt = reward.json();
+        } catch {
+          // HTML 错误页也可能返回 403，仍应停止该账号的领奖。
+        }
+        reason = rewardFailureReason(receipt);
+        const reasonText = reason ? `（${reason}）` : "";
+        if (reward.status === 403) {
+          forbiddenCount++;
+          rewards.push(`第 ${day} 天领奖被拒${status}${reasonText}，已停止该账号后续领奖，请在阿里云盘官方 App 查看并领取`);
+          break;
+        }
         const result = receipt?.result;
         const hasRewardDetails = [result?.name, result?.description, result?.notice].some(
           (value) => typeof value === "string" && value.trim()
         );
-        if (receipt?.success === true ||
-            (receipt?.success == null && receipt?.code == null && hasRewardDetails)) {
+        if (reward.ok && (receipt?.success === true ||
+            (receipt?.success == null && receipt?.code == null && hasRewardDetails))) {
           rewards.push(`第 ${day} 天领奖成功`);
           continue;
         }
       } catch {
         // 领奖异常后继续处理其他签到记录和账号。
       }
-      rewards.push(`第 ${day} 天领奖未确认${status}`);
+      rewards.push(`第 ${day} 天领奖未确认${status}${reason ? `（${reason}）` : ""}`);
     }
     lines.push([signed, ...rewards].join("，"));
   }
-  return { ok: okCount === tokens.length, summary: `阿里云盘签到 (${okCount}/${tokens.length})`, details: lines.join("\n") };
+  const summary = `阿里云盘签到 (${okCount}/${tokens.length})`;
+  return {
+    ok: okCount === tokens.length && forbiddenCount === 0,
+    summary: forbiddenCount ? `${summary}，领奖被拒 ${forbiddenCount} 个账号` : summary,
+    details: lines.join("\n")
+  };
 }
