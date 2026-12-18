@@ -18,6 +18,7 @@ export async function run(ctx) {
     return { ok: false, summary: "缺少环境变量 SMZDM_COOKIE" };
   }
 
+  let ok = true;
   const lines = [];
   for (const acc of accounts) {
     const bot = new SmzdmClient(ctx, acc.cookie, acc.sk);
@@ -32,8 +33,13 @@ export async function run(ctx) {
       "https://zhiyou.smzdm.com/user/lottery/jsonp_get_current",
       params
     );
-    const chance = parseJsonp(chanceResp.text);
-    if (!chance || Number(chance.remain_free_lottery_count || 0) < 1) {
+    const chance = chanceResp.ok && parseJsonp(chanceResp.text);
+    if (!chance || !/^\d+$/.test(String(chance.remain_free_lottery_count))) {
+      ok = false;
+      lines.push(`账号#${acc.index}: 抽奖次数查询失败`);
+      continue;
+    }
+    if (Number(chance.remain_free_lottery_count) < 1) {
       lines.push(`账号#${acc.index}: 今日无免费抽奖机会`);
       continue;
     }
@@ -42,12 +48,17 @@ export async function run(ctx) {
       "https://zhiyou.smzdm.com/user/lottery/jsonp_draw",
       params
     );
-    const draw = parseJsonp(drawResp.text);
+    const draw = drawResp.ok && parseJsonp(drawResp.text);
+    if (!draw || ![0, "0"].includes(draw.error_code)) {
+      ok = false;
+      lines.push(`账号#${acc.index}: 抽奖未确认`);
+      continue;
+    }
     lines.push(`账号#${acc.index}: ${draw?.error_msg || "抽奖完成"}`);
   }
 
   return {
-    ok: true,
+    ok,
     summary: `抽奖检查完成 (${accounts.length} 个账号)`,
     details: lines.join("\n"),
   };
