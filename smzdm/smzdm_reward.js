@@ -59,19 +59,13 @@ export async function run(ctx) {
       const canClaim = card?.cell_data?.checkin_continue?.continue_checkin_reward_show;
       if (canClaim) {
         const r3 = await bot.postApp("https://user-api.smzdm.com/checkin/extra_reward");
-        if (!r3.ok) {
-      ok = false;
-      lines.push(`账号#${acc.index}: 奖励请求失败 (HTTP ${r3.status})`);
-      continue;
-    } else {
-          const j3 = r3.json();
-      if (![0, "0"].includes(j3?.error_code)) {
-        ok = false;
-        lines.push(`账号#${acc.index}: 奖励接口返回异常`);
-        continue;
-      }
-          parts.push(`连签额外奖励: ${j3.data?.title || j3.error_msg || "已领取"}`);
+        const j3 = r3.ok && r3.json();
+        if (!j3 || ![0, "0"].includes(j3.error_code)) {
+          ok = false;
+          lines.push(`账号#${acc.index}: 领取连签奖励失败`);
+          continue;
         }
+        parts.push(`连签额外奖励: ${j3.data?.title || "已领取"}`);
       }
     }
 
