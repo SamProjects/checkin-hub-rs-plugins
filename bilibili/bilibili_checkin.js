@@ -29,18 +29,17 @@ export async function run(ctx) {
     const lv = nav.data.level_info?.current_level;
 
     // 漫画签到
-    let mangaMsg = "已签";
+    let mangaMsg = "网络异常";
     try {
       const mResp = await ctx.http.post(
         "https://manga.bilibili.com/twirp/activity.v1.Activity/ClockIn",
         "platform=android",
         { headers: { ...headers, "Content-Type": "application/x-www-form-urlencoded" } }
       );
-      const mj = mResp.json();
-      mangaMsg = mj.code === 0 ? "成功" : (mj.msg || "已签");
-    } catch (_) {}
-
-    okCount++;
+      const mj = mResp.ok ? mResp.json() : { msg: `HTTP ${mResp.status}` };
+      mangaMsg = mj.code === 0 ? "成功" : (mj.msg || "签到失败");
+      if (mj.code === 0) okCount++;
+    } catch { mangaMsg = "请求或解析失败"; }
     lines.push(`${uname} (Lv.${lv} | 硬币 ${coin}): 每日登录+漫画签到(${mangaMsg})`);
   }
   return { ok: okCount === cookies.length, summary: `Bilibili 签到 (${okCount}/${cookies.length})`, details: lines.join("\n") };
