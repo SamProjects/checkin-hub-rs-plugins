@@ -8,21 +8,23 @@
 
 | 文件夹 | 平台 | 所需环境变量 | 说明 |
 | :--- | :--- | :--- | :--- |
-| `smzdm/` | 什么值得买 | `SMZDM_COOKIE`（`SMZDM_SK` 选填） | 每日签到+会员、每日抽奖、每日奖励+连签奖励 |
-| `yuexiuhui/` | 越秀会 | `YUEXIUHUI_CURL` | 直接解析抓包 `curl` 命令 + 连续失败告警 |
-| `enshan/` | 恩山无线论坛 | `ENSHAN_COOKIE` | 每日签到与恩山币/积分查询 |
-| `quark/` | 夸克网盘 | `QUARK_COOKIE` | 每日签到领容量 |
-| `aliyunpan/` | 阿里云盘 | `ALIYUNPAN_REFRESH_TOKEN` | 自动刷新持久化 token + 每日签到领奖励 |
-| `bilibili/` | Bilibili | `BILIBILI_COOKIE` | 每日登录经验 + 漫画签到 |
-| `tieba/` | 百度贴吧 | `TIEBA_BDUSS` | 自动获取关注贴吧并一键签到 |
-| `v2ex/` | V2EX | `V2EX_COOKIE` | 每日领取登录奖励 |
-| `nodeseek/` | NodeSeek | `NODESEEK_COOKIE` | 每日随机签到领鸡腿 |
+| `smzdm/` | [什么值得买](https://www.smzdm.com/) | `SMZDM_COOKIE`（`SMZDM_SK` 选填） | 每日签到+会员、每日抽奖、每日奖励+连签奖励 |
+| `yuexiuhui/` | [越秀会](https://www.yuexiu.com/) | `YUEXIUHUI_CURL` | 直接解析抓包 `curl` 命令 + 连续失败告警 |
+| `enshan/` | [恩山无线论坛](https://www.right.com.cn/forum/) | `ENSHAN_COOKIE` | 每日签到与恩山币/积分查询 |
+| `quark/` | [夸克网盘](https://pan.quark.cn/) | `QUARK_COOKIE` | 每日签到领容量 |
+| `aliyunpan/` | [阿里云盘](https://www.alipan.com/) | `ALIYUNPAN_REFRESH_TOKEN` | 自动刷新持久化 token + 每日签到领奖励 |
+| `bilibili/` | [Bilibili](https://www.bilibili.com/) | `BILIBILI_COOKIE` | 每日登录经验 + 漫画签到 |
+| `tieba/` | [百度贴吧](https://tieba.baidu.com/) | `TIEBA_BDUSS` | 自动获取关注贴吧并一键签到 |
+| `v2ex/` | [V2EX](https://www.v2ex.com/mission/daily) | `V2EX_COOKIE` | 每日领取登录奖励 |
+| `nodeseek/` | [NodeSeek](https://www.nodeseek.com/board) | `NODESEEK_COOKIE` | 每日随机签到领鸡腿 |
 
 > **多账号通用说明**：所有插件均支持多账号，在 `checkin-hub-rs` Web UI「环境变量」中直接**新建多条同名变量**（或用 `&` / 换行分隔）即可。
 
 ---
 
 ## 各插件环境变量获取指南
+
+请使用自己已登录的账号。面板为阿里云盘、恩山无线论坛和夸克网盘提供限定站点的控制台代码。恩山和夸克的代码只能复制页面可访问的 Cookie。需要完整的请求头（含 HttpOnly 字段）时，请按各平台的 Network 步骤操作。
 
 ### 1. 什么值得买 (`smzdm/`)
 - **变量名**：`SMZDM_COOKIE`（必填）、`SMZDM_SK`（选填）

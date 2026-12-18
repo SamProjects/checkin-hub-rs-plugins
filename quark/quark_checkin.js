@@ -3,8 +3,8 @@
 // @cron    20 8 * * *
 // @fields  QUARK_COOKIE
 // @url     https://pan.quark.cn/
-// @guide   登录后按 F12 -> Network 刷新页面，复制 drive-pc.quark.cn 请求头中的完整 Cookie。
-// @snippet copy(document.cookie); console.log('已复制 Cookie');
+// @guide   登录后，在开发者工具的 Network 中刷新页面，复制 drive-pc.quark.cn 请求头中的完整 Cookie。控制台只能复制当前页面可读的 Cookie。
+// @snippet (() => { if (location.origin !== 'https://pan.quark.cn') throw new Error('请在 https://pan.quark.cn 运行'); const cookies = document.cookie; if (!cookies) throw new Error('没有可读取的 Cookie，请查看 Network'); copy(cookies); })();
 
 export async function run(ctx) {
   const raw = (ctx.account.cookie || ctx.env.QUARK_COOKIE || "").trim();

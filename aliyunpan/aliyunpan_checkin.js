@@ -3,8 +3,8 @@
 // @cron    25 8 * * *
 // @fields  ALIYUNPAN_REFRESH_TOKEN
 // @url     https://www.alipan.com/
-// @guide   登录阿里云盘网页版后，按 F12 打开 Console（控制台），粘贴下方代码回车即可一键复制 refresh_token。
-// @snippet copy(JSON.parse(localStorage.getItem('token')).refresh_token); console.log('已复制 ALIYUNPAN_REFRESH_TOKEN');
+// @guide   登录自己的阿里云盘账号后，在该站点的开发者工具中使用已审核的代码复制 refresh_token。也可在 Application 的 Local Storage 中查看 token。
+// @snippet (() => { if (location.origin !== 'https://www.alipan.com') throw new Error('请在 https://www.alipan.com 运行'); const token = JSON.parse(localStorage.getItem('token') || 'null')?.refresh_token; if (typeof token !== 'string' || !token) throw new Error('请先登录阿里云盘'); copy(token); })();
 
 export async function run(ctx) {
   const raw = (ctx.account.refresh_token || ctx.env.ALIYUNPAN_REFRESH_TOKEN || "").trim();
