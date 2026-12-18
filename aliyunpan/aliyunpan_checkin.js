@@ -14,7 +14,7 @@ export async function run(ctx) {
   let okCount = 0;
 
   for (let i = 0; i < tokens.length; i++) {
-    const storeKey = `rt_${i}`;
+    const storeKey = `rt_v2_${ctx.crypto.sha256(tokens[i])}`;
     const rt = ctx.store.get(storeKey) || tokens[i];
     const tokenResp = await ctx.http.post(
       "https://auth.aliyundrive.com/v2/account/token",
