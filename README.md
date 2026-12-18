@@ -1,5 +1,7 @@
 # checkin-hub-rs-plugins
 
+开发新插件请阅读 [插件开发指南](DEVELOPMENT.md)，包含离线示例、接口约定、多账号缓存和回归测试。
+
 [checkin-hub-rs](https://github.com/SamProjects/checkin-hub-rs) 统一社区签到插件仓库，按文件夹分类，支持在面板中**按需勾选订阅**与后期增量添加。
 
 ## 已收录插件一览
