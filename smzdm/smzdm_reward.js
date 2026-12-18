@@ -13,6 +13,7 @@ export async function run(ctx) {
     return { ok: false, summary: "缺少环境变量 SMZDM_COOKIE" };
   }
 
+  let ok = true;
   const lines = [];
   for (const acc of accounts) {
     const bot = new SmzdmClient(ctx, acc.cookie, acc.sk);
@@ -20,8 +21,17 @@ export async function run(ctx) {
 
     // 1. 每日全部奖励 (all_reward)
     const r1 = await bot.postApp("https://user-api.smzdm.com/checkin/all_reward");
-    if (r1.ok) {
+    if (!r1.ok) {
+      ok = false;
+      lines.push(`账号#${acc.index}: 奖励请求失败 (HTTP ${r1.status})`);
+      continue;
+    } else {
       const j1 = r1.json();
+      if (![0, "0"].includes(j1?.error_code)) {
+        ok = false;
+        lines.push(`账号#${acc.index}: 奖励接口返回异常`);
+        continue;
+      }
       if (Number(j1.error_code) === 0 && j1.data?.normal_reward?.gift) {
         const g = j1.data.normal_reward.gift;
         const msg = g.title
@@ -33,15 +43,33 @@ export async function run(ctx) {
 
     // 2. 检查连续签到额外奖励 (show_view_v2 -> extra_reward)
     const r2 = await bot.postApp("https://user-api.smzdm.com/checkin/show_view_v2");
-    if (r2.ok) {
+    if (!r2.ok) {
+      ok = false;
+      lines.push(`账号#${acc.index}: 奖励请求失败 (HTTP ${r2.status})`);
+      continue;
+    } else {
       const j2 = r2.json();
+      if (![0, "0"].includes(j2?.error_code)) {
+        ok = false;
+        lines.push(`账号#${acc.index}: 奖励接口返回异常`);
+        continue;
+      }
       const rows = j2.data?.rows || [];
       const card = rows.find((item) => String(item.cell_type) === "18001");
       const canClaim = card?.cell_data?.checkin_continue?.continue_checkin_reward_show;
       if (canClaim) {
         const r3 = await bot.postApp("https://user-api.smzdm.com/checkin/extra_reward");
-        if (r3.ok) {
+        if (!r3.ok) {
+      ok = false;
+      lines.push(`账号#${acc.index}: 奖励请求失败 (HTTP ${r3.status})`);
+      continue;
+    } else {
           const j3 = r3.json();
+      if (![0, "0"].includes(j3?.error_code)) {
+        ok = false;
+        lines.push(`账号#${acc.index}: 奖励接口返回异常`);
+        continue;
+      }
           parts.push(`连签额外奖励: ${j3.data?.title || j3.error_msg || "已领取"}`);
         }
       }
@@ -51,7 +79,7 @@ export async function run(ctx) {
   }
 
   return {
-    ok: true,
+    ok,
     summary: `奖励检查完成 (${accounts.length} 个账号)`,
     details: lines.join("\n"),
   };
