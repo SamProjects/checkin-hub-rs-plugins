@@ -18,7 +18,7 @@ export async function run(ctx) {
     let stage = "刷新 token";
     let status = "";
     let headers;
-    let day;
+    let signResult;
     try {
       const storeKey = `rt_v2_${ctx.crypto.sha256(tokens[i])}`;
       const rt = ctx.store.get(storeKey) || tokens[i];
@@ -48,30 +48,58 @@ export async function run(ctx) {
         lines.push(`${account}: 签到失败${status}`);
         continue;
       }
-      day = sj.result?.signInCount || 1;
+      signResult = sj.result;
     } catch {
       lines.push(`${account}: ${stage}异常${status}`);
       continue;
     }
 
     okCount++;
-    const signed = `${account}: 签到成功，本月累计 ${day} 天`;
-    status = "";
-    try {
-      const reward = await ctx.http.post(
-        "https://member.aliyundrive.com/v1/activity/sign_in_reward?_rx-s=mobile",
-        { signInDay: day },
-        { headers }
-      );
-      status = ` (HTTP ${reward.status})`;
-      if (reward.ok && reward.json()?.success) {
-        lines.push(signed);
+    const count = signResult?.signInCount;
+    const signed = Number.isInteger(count) && count >= 0
+      ? `${account}: 签到成功，本月累计 ${count} 天`
+      : `${account}: 签到成功`;
+    const logs = signResult?.signInLogs;
+    if (!Array.isArray(logs) || !logs.length) {
+      lines.push(`${signed}，领奖未确认（缺少签到记录）`);
+      continue;
+    }
+
+    const rewards = [];
+    const attemptedDays = new Set();
+    for (const log of logs) {
+      if (log?.status !== "normal" || log.isReward === true) continue;
+      const day = log.day;
+      if (log.isReward !== false || !Number.isInteger(day) || day < 1) {
+        rewards.push("领奖未确认（签到记录缺少领取状态或有效天数）");
         continue;
       }
-    } catch {
-      // 领奖请求或解析异常不影响已确认的签到。
+      if (attemptedDays.has(day)) continue;
+      attemptedDays.add(day);
+      status = "";
+      try {
+        const reward = await ctx.http.post(
+          "https://member.aliyundrive.com/v1/activity/sign_in_reward?_rx-s=mobile",
+          { signInDay: day },
+          { headers }
+        );
+        status = ` (HTTP ${reward.status})`;
+        const receipt = reward.ok ? reward.json() : null;
+        const result = receipt?.result;
+        const hasRewardDetails = [result?.name, result?.description, result?.notice].some(
+          (value) => typeof value === "string" && value.trim()
+        );
+        if (receipt?.success === true ||
+            (receipt?.success == null && receipt?.code == null && hasRewardDetails)) {
+          rewards.push(`第 ${day} 天领奖成功`);
+          continue;
+        }
+      } catch {
+        // 领奖异常后继续处理其他签到记录和账号。
+      }
+      rewards.push(`第 ${day} 天领奖未确认${status}`);
     }
-    lines.push(`${signed}，领奖未确认${status}`);
+    lines.push([signed, ...rewards].join("，"));
   }
   return { ok: okCount === tokens.length, summary: `阿里云盘签到 (${okCount}/${tokens.length})`, details: lines.join("\n") };
 }

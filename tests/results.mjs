@@ -74,7 +74,7 @@ test("云盘三账号签到成功，分别保留领奖异常诊断", async () =>
   ctx.http.post = async (url, data) => {
     if (url.endsWith("/token")) return response({access_token: data.refresh_token});
     if (url.includes("/sign_in_list")) {
-      return response({success: true, result: {signInCount: attempts.length + 3}});
+      return signedResponse(attempts.length + 3, attempts.length + 3);
     }
     assert.match(url, /sign_in_reward/);
     attempts.push(data.signInDay);
@@ -87,9 +87,9 @@ test("云盘三账号签到成功，分别保留领奖异常诊断", async () =>
   assert.equal(result.ok, true);
   assert.equal(result.summary, "阿里云盘签到 (3/3)");
   assert.deepEqual(result.details.split("\n"), [
-    "账号#1: 签到成功，本月累计 3 天，领奖未确认 (HTTP 409)",
-    "账号#2: 签到成功，本月累计 4 天，领奖未确认 (HTTP 200)",
-    "账号#3: 签到成功，本月累计 5 天，领奖未确认"
+    "账号#1: 签到成功，本月累计 3 天，第 3 天领奖未确认 (HTTP 409)",
+    "账号#2: 签到成功，本月累计 4 天，第 4 天领奖未确认 (HTTP 200)",
+    "账号#3: 签到成功，本月累计 5 天，第 5 天领奖未确认"
   ]);
 });
 
@@ -97,7 +97,7 @@ for (const success of [true, false]) {
   test("云盘领奖业务回执 " + success, async () => {
     const result = await drive(context(
       response({access_token: "mock"}),
-      response({success: true}),
+      signedResponse(1, 1),
       response({success, message: "private-response"})
     ));
     assert.equal(result.ok, true);
@@ -112,7 +112,7 @@ test("云盘仅统计确认签到的账号", async () => {
     response({access_token: "mock"}),
     response({success: true}, 500),
     response({access_token: "mock"}),
-    response({success: true}),
+    signedResponse(1, 1),
     response({success: true})
   );
   ctx.account.refresh_token = "a&b";
@@ -120,4 +120,57 @@ test("云盘仅统计确认签到的账号", async () => {
   assert.equal(result.ok, false);
   assert.equal(result.summary, "阿里云盘签到 (1/2)");
   assert.match(result.details, /账号#1: 签到失败 \(HTTP 500\)/);
+});
+
+function signedResponse(signInCount, day) {
+  return response({success: true, result: {
+    signInCount, signInLogs: [{day, status: "normal", isReward: false}]
+  }});
+}
+
+test("云盘使用未领取记录的 day 领奖，单日失败后继续", async () => {
+  const ctx = context();
+  const claims = [];
+  ctx.http.post = async (url, data, options) => {
+    if (url.endsWith("/token")) return response({access_token: "mock"});
+    if (url.includes("/sign_in_list")) {
+      assert.deepEqual(data, {isReward: false});
+      return response({success: true, result: {
+        signInCount: 3,
+        signInLogs: [
+          {day: 2, status: "miss", isReward: false},
+          {day: 4, status: "normal", isReward: true},
+          {day: 5, status: "normal", isReward: false},
+          {day: 8, status: "normal", isReward: false},
+          {day: 8, status: "normal", isReward: false},
+          {day: 9, status: "normal"}
+        ]
+      }});
+    }
+    assert.equal(url, "https://member.aliyundrive.com/v1/activity/sign_in_reward?_rx-s=mobile");
+    assert.equal(options.headers.Authorization, "Bearer mock");
+    claims.push(data);
+    return data.signInDay === 5
+      ? response({success: false, result: {name: "private-response"}})
+      : response({result: {notice: "private-response"}});
+  };
+  const result = await drive(ctx);
+  assert.deepEqual(claims, [{signInDay: 5}, {signInDay: 8}]);
+  assert.equal(result.ok, true);
+  assert.match(result.details, /第 5 天领奖未确认 \(HTTP 200\)/);
+  assert.match(result.details, /第 8 天领奖成功/);
+  assert.match(result.details, /签到记录缺少领取状态或有效天数/);
+  assert.doesNotMatch(result.details, /private-response/);
+});
+
+test("云盘缺少签到记录时提示领奖未确认", async () => {
+  const ctx = context();
+  let requests = 0;
+  ctx.http.post = async () => ++requests === 1
+    ? response({access_token: "mock"})
+    : response({success: true, result: {signInCount: 3}});
+  const result = await drive(ctx);
+  assert.equal(requests, 2);
+  assert.equal(result.ok, true);
+  assert.match(result.details, /领奖未确认（缺少签到记录）/);
 });
