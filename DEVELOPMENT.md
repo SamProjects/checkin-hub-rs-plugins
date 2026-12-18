@@ -1,6 +1,6 @@
 # Checkin Hub 插件开发指南
 
-适用宿主版本为 `checkin-hub-rs v0.2.0`。插件是由 QuickJS 执行的 ES 模块。开发时可以用 Node.js 做模拟测试，部署时无需安装 Node.js。
+适用宿主版本为 `checkin-hub-rs v0.2.1`。插件是由 QuickJS 执行的 ES 模块。开发时可以用 Node.js 做模拟测试，部署时无需安装 Node.js。
 
 ## 第一次运行
 
@@ -43,7 +43,7 @@ tests/
 ```
 
 - 使用 `export async function run(ctx)` 声明入口。同步函数也可以使用 `export function run(ctx)`。订阅器按源码文本查找这两种形式，避免在辅助文件的注释中写出完整入口声明。
-- 使用相对路径导入辅助文件，例如 `import { query } from "./lib/client.js"`。辅助模块使用 `.js`，测试文件使用 `.mjs`，避免订阅时把测试文件同步到设备。
+- 使用入口目录内以 `./` 开头、包含 `.js` 扩展名的相对路径导入辅助文件，避免目录链接和上级目录引用，例如 `import { query } from "./lib/client.js"`。辅助模块使用 `.js`，测试文件使用 `.mjs`，避免订阅时把测试文件同步到设备。
 - 本地把平台目录复制到宿主 `plugins/` 下，任务里填写 `example/example_checkin`。通过本仓库订阅安装时，填写 `checkin-hub-rs-plugins/example/example_checkin`。插件名不含扩展名。使用 `plugin list` 核对实际名称。
 - 宿主递归扫描文件，读取前 35 行内的元数据。脚本名和存储空间来自实际相对路径。重命名文件时要考虑历史任务和缓存迁移。
 
