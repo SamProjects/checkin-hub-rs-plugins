@@ -1,3 +1,4 @@
+// @domains user-api.smzdm.com, zhiyou.smzdm.com
 // Shared SmzdmBot client ported 1:1 from SamProjects/smzdm_bot
 const SIGN_KEY = "apr1$AwP!wRRT$gJ/q.X24poeBInlUJC";
 

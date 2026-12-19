@@ -2,6 +2,7 @@
 // @title   Bilibili-每日签到与漫画签到
 // @cron    30 8 * * *
 // @fields  BILIBILI_COOKIE
+// @domains api.bilibili.com, manga.bilibili.com
 // @url     https://www.bilibili.com/
 // @guide   登录后按 F12 -> Network 刷新页面，复制 api.bilibili.com 请求头里的完整 Cookie（需含 SESSDATA，建议用 Cookie-Editor 导出）。
 

@@ -2,6 +2,7 @@
 // @title   什么值得买-每日签到
 // @cron    10 8 * * *
 // @fields  SMZDM_COOKIE, SMZDM_SK, ANDROID_COOKIE, SK
+// @domains user-api.smzdm.com
 // @url     https://www.smzdm.com/
 // @guide   用手机抓包什么值得买 App 请求（如 user-api.smzdm.com/checkin），复制请求头 Cookie 填入 SMZDM_COOKIE（需含 sess 与 device_smzdm 字段）；可选从请求体复制 sk 填入 SMZDM_SK。
 

@@ -225,3 +225,18 @@ for (const [receipt, status, hint] of [
     assert.doesNotMatch(result.details, /private-message|InternalError|AccessDenied/);
   });
 }
+
+test("越秀会忽略抓包中的 Host，保留签到 URL 和凭证头", async () => {
+  const { run } = await import("../yuexiuhui/yuexiuhui_checkin.js");
+  const url = "https://enjoy-club-app-api.yuexiuproperty.cn/api/cregistration/sign/signIn";
+  const ctx = context();
+  ctx.account.curl = `curl '${url}' -H 'hOsT: ignored.invalid' -H 'jwt: mock' -d '{}'`;
+  ctx.log = {info() {}};
+  ctx.http.request = async (req) => {
+    assert.equal(req.url, url);
+    assert.equal(req.method, "POST");
+    assert.deepEqual(req.headers, {jwt: "mock"});
+    return {status: 200, text: "签到成功"};
+  };
+  assert.equal((await run(ctx)).ok, true);
+});

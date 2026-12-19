@@ -2,6 +2,7 @@
 // @title   恩山无线论坛-每日签到
 // @cron    15 8 * * *
 // @fields  ENSHAN_COOKIE
+// @domains www.right.com.cn
 // @url     https://www.right.com.cn/forum/
 // @guide   登录后，在开发者工具的 Network 中刷新页面，复制 right.com.cn 请求头中的完整 Cookie。控制台只能复制当前页面可读的 Cookie。
 // @snippet (() => { if (location.origin !== 'https://www.right.com.cn') throw new Error('请在 https://www.right.com.cn 运行'); const cookies = document.cookie; if (!cookies) throw new Error('没有可读取的 Cookie，请查看 Network'); copy(cookies); })();

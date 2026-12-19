@@ -4,6 +4,10 @@
 
 [checkin-hub-rs](https://github.com/SamProjects/checkin-hub-rs) 统一社区签到插件仓库，按文件夹分类，支持在面板中**按需勾选订阅**与后期增量添加。
 
+## 插件访问的域名
+
+各插件用 `@domains` 声明需要访问的域名。使用支持域名限制的宿主时，插件的网络请求与重定向只能到声明的域名。越秀会的 cURL URL 应指向签到接口域名 `enjoy-club-app-api.yuexiuproperty.cn`。插件从 cURL 提取请求头时会省略 `Host`，由 HTTP 客户端按 URL 生成。
+
 ## 已收录插件一览
 
 | 文件夹 | 平台 | 所需环境变量 | 说明 |

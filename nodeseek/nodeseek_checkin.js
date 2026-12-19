@@ -2,6 +2,7 @@
 // @title   NodeSeek-每日签到
 // @cron    45 8 * * *
 // @fields  NODESEEK_COOKIE
+// @domains www.nodeseek.com
 // @url     https://www.nodeseek.com/board
 // @guide   登录后按 F12 -> Network 刷新页面，复制 www.nodeseek.com 请求头中的完整 Cookie（需含 session 字段）。
 

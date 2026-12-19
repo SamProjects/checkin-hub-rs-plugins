@@ -2,6 +2,7 @@
 // @title   越秀会-每日签到
 // @cron    30 8 * * *
 // @fields  YUEXIUHUI_CURL
+// @domains enjoy-club-app-api.yuexiuproperty.cn
 // @url     https://www.yuexiu.com/
 // @guide   抓包越秀会签到请求并 Copy as cURL，直接粘贴完整 curl 命令；可在前面加「备注::」区分账号，如 SamGor::curl 'https://...'。
 
@@ -26,7 +27,7 @@ function parseCurlCommand(curlCmd) {
     if (idx > 0) {
       const k = line.slice(0, idx).trim();
       const v = line.slice(idx + 1).trim();
-      if (k) cfg.headers[k] = v;
+      if (k && k.toLowerCase() !== "host") cfg.headers[k] = v;
     }
   }
 

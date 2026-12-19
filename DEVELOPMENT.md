@@ -47,6 +47,12 @@ tests/
 - 本地把平台目录复制到宿主 `plugins/` 下，任务里填写 `example/example_checkin`。通过本仓库订阅安装时，填写 `checkin-hub-rs-plugins/example/example_checkin`。插件名不含扩展名。使用 `plugin list` 核对实际名称。
 - 宿主递归扫描文件，读取前 35 行内的元数据。脚本名和存储空间来自实际相对路径。重命名文件时要考虑历史任务和缓存迁移。
 
+## 网络域名声明
+
+每个 JavaScript 文件的前 35 行声明 `// @domains`，多个域名用逗号分隔。使用实际请求目标的精确域名，保留入口通过辅助模块发起请求所需的域名。辅助模块也应声明其网络调用需要的域名。不发起网络请求的文件写 `// @domains none`。
+
+域名声明只填写主机名。`*.smzdm.com` 匹配任意深度的子域名，不包含裸域 `smzdm.com`。动态 URL 和重定向的目标也必须符合域名限制。请让 HTTP 客户端自行从 URL 生成 `Host` 请求头。
+
 ## 一个可离线测试的入口
 
 下面的域名与业务状态码仅用于说明。接入实际平台前，应对照授权接口的文档和脱敏响应核对业务码。不要向示例域名发送真实凭证。
@@ -56,6 +62,7 @@ tests/
 // @title   示例平台每日签到
 // @cron    0 8 * * *
 // @fields  EXAMPLE_TOKEN
+// @domains example.invalid
 // @url     https://example.invalid/
 // @guide   在服务的个人设置中创建仅用于签到的令牌。
 

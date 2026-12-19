@@ -2,6 +2,7 @@
 // @title   V2EX-每日登录奖励
 // @cron    40 8 * * *
 // @fields  V2EX_COOKIE
+// @domains www.v2ex.com
 // @url     https://www.v2ex.com/mission/daily
 // @guide   登录后按 F12 -> Network 刷新页面，复制请求头中的完整 Cookie（需含 A2 字段，建议用 Cookie-Editor 导出）。
 
