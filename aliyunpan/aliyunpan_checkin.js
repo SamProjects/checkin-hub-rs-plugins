@@ -98,7 +98,7 @@ export async function run(ctx) {
       let reason = "";
       try {
         const reward = await ctx.http.post(
-          "https://member.aliyundrive.com/v1/activity/sign_in_reward?_rx-s=mobile",
+          "https://member.aliyundrive.com/v1/activity/sign_in_reward",
           { signInDay: day },
           { headers }
         );

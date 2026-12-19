@@ -147,7 +147,7 @@ test("云盘使用未领取记录的 day 领奖，单日失败后继续", async 
         ]
       }});
     }
-    assert.equal(url, "https://member.aliyundrive.com/v1/activity/sign_in_reward?_rx-s=mobile");
+    assert.equal(url, "https://member.aliyundrive.com/v1/activity/sign_in_reward");
     assert.equal(options.headers.Authorization, "Bearer mock");
     claims.push(data);
     return data.signInDay === 5
